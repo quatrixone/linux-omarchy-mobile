@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-2.0
+
+/dts-v1/;
+
+#include "sdm845-xiaomi-dipper-common.dtsi"
+
+/ {
+	model = "Xiaomi mi 8 (ea8074)";
+	compatible = "xiaomi,dipper", "qcom,sdm845";
+};
+
+&display_panel {
+	compatible = "samsung,ea8074";
+	status = "okay";
+};
+
+&i2c14 {
+	/*
+	 * 100 kHz, not polaris's 400 kHz: this phone's stock tree sets no
+	 * clock-frequency on i2c14 at all, so it runs at the driver default.
+	 * Matching the device is worth more than matching a sibling.
+	 */
+	clock-frequency = <100000>;
+	status = "okay";
+
+	/*
+	 * The controller is STMicroelectronics FTS5, not FocalTech: stock has
+	 * fts@49 { compatible = "st,fts"; } on this bus, with reset on GPIO32
+	 * and interrupt on GPIO31. Use the FTS5 binding, tested on dipper by
+	 * David Heidelberg's upstream driver series. MR !71's
+	 * focaltech,ea8074 at 0x38 was the panel's name and another vendor's
+	 * address.
+	 * Supplies resolved from the stock tree's phandles: PM8998 LDO28 (3.0 V)
+	 * as the analogue rail, and the board's own gated 1.8 V display/touch
+	 * VDDIO, the same pair polaris uses.
+	 */
+	touchscreen@49 {
+		compatible = "st,stmfts5";
+		reg = <0x49>;
+
+		interrupt-parent = <&tlmm>;
+		interrupts = <31 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;
+
+		avdd-supply = <&vreg_l28a_3p0>;
+		vdd-supply = <&vreg_tp_vddio>;
+
+		pinctrl-0 = <&ts_int_default &ts_reset_default>;
+		pinctrl-1 = <&ts_int_sleep &ts_reset_sleep>;
+		pinctrl-names = "default", "sleep";
+
+		touchscreen-size-x = <1080>;
+		touchscreen-size-y = <2248>;
+	};
+};
