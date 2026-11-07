@@ -29,6 +29,11 @@
 #define SMEM_IMAGE_VERSION_ENTRY_SIZE	128
 #define SMEM_IMAGE_VERSION_NAME_SIZE	75
 
+static unsigned int ath10k_qmi_msa_perm_delay_ms = 20;
+module_param_named(msa_perm_delay_ms, ath10k_qmi_msa_perm_delay_ms, uint, 0644);
+MODULE_PARM_DESC(msa_perm_delay_ms,
+		 "ms to settle between the MSA info response and the XPU update (SDM845 erratum; 0 disables)");
+
 static int ath10k_qmi_map_msa_permission(struct ath10k_qmi *qmi,
 					 struct ath10k_msa_mem_info *mem_info)
 {
@@ -838,8 +843,13 @@ static void ath10k_qmi_event_server_arrive(struct ath10k_qmi *qmi)
 	 * HACK: sleep for a while between receiving the msa info response
 	 * and the XPU update to prevent SDM845 from crashing due to a security
 	 * violation, when running MPSS.AT.4.0.c2-01184-SDM845_GEN_PACK-1.
+	 *
+	 * The settling time is MPSS-build dependent, so it is tunable rather
+	 * than fixed: Xiaomi Mi 8 (dipper) runs MPSS.AT.4.0.c2.6-00335 and dies
+	 * here with the 20 ms the comment above was measured against. The
+	 * default keeps upstream behaviour unchanged.
 	 */
-	msleep(20);
+	msleep(ath10k_qmi_msa_perm_delay_ms);
 
 	ret = ath10k_qmi_setup_msa_permissions(qmi);
 	if (ret)
