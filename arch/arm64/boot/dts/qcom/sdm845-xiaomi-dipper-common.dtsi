@@ -7,8 +7,6 @@
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 #include <dt-bindings/sound/qcom,q6afe.h>
 #include <dt-bindings/sound/qcom,q6asm.h>
-#include <dt-bindings/sound/qcom,q6afe.h>
-#include <dt-bindings/sound/qcom,q6asm.h>
 #include "sdm845.dtsi"
 #include "sdm845-wcd9340.dtsi"
 #include "pm8998.dtsi"
@@ -33,15 +31,7 @@
 
 	chassis-type = "handset";
 
-	/* required for bootloader to select correct board */
-	/*
-	 * ABL matches these against the hardware and refuses the whole boot image
-	 * when nothing fits, with no kernel output at all. MR !71 carried
-	 * <69 0> = 0x45, which is polaris's (Mi MIX 2S) board id, copied along with
-	 * the rest of that board's file. dipper reports 0x37, read from this phone's
-	 * own live device tree ("qcom,board-id = <0x37 0x00>"). Another Mi 8 variant
-	 * may differ: check `qcom,board-id` in /sys/firmware/fdt on that phone.
-	 */
+	/* Board ID reported by Xiaomi Mi 8 (dipper). */
 	qcom,board-id = <0x37 0x00>;
 	qcom,msm-id = <321 0x20001>;
 
@@ -50,18 +40,15 @@
 	};
 
 	/*
-	 * Use the bootloader's own framebuffer rather than driving the panel.
-	 * CONFIG_DRM_SIMPLEDRM turns this into a real DRM card, which is what a
-	 * compositor needs; driving the EA8074 panel directly is still open
-	 * (its recovered driver asks for video-burst on a command-mode panel).
-	 * Same approach, and the same splash address, as the Poco F1 series.
+	 * Keep the bootloader framebuffer until the EA8074 panel path has been
+	 * validated on the phone.
 	 */
 	chosen {
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
 
-		framebuffer: framebuffer@9d400000 {
+		framebuffer: framebuffer {
 			compatible = "simple-framebuffer";
 			memory-region = <&cont_splash_mem>;
 			width = <1080>;
@@ -172,7 +159,7 @@
 	battery: battery {
 		compatible = "simple-battery";
 
-		charge-full-design-microamp-hours = <4000000>;
+		charge-full-design-microamp-hours = <3400000>;
 		voltage-min-design-microvolt = <3400000>;
 		voltage-max-design-microvolt = <4400000>;
 	};
@@ -312,14 +299,6 @@
 
 	display_panel: panel@0 {
 		reg = <0>;
-		vddio-supply = <&vreg_l14a_1p8>;
-		vddpos-supply = <&lab>;
-		vddneg-supply = <&ibb>;
-
-		#address-cells = <1>;
-		#size-cells = <0>;
-
-		backlight = <&pmi8998_wled>;
 		reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;
 		te-gpios = <&tlmm 10 GPIO_ACTIVE_HIGH>;
 
@@ -389,23 +368,12 @@
 	qcom,discharge-resistor-kohms = <300>;
 };
 
-&lab {
-	regulator-min-microvolt = <4600000>;
-	regulator-max-microvolt = <6000000>;
-	// regulator-over-current-protection;
-	regulator-pull-down;
-	regulator-soft-start;
-};
-
 &mdss {
-	/* Enabled to bring up the real MDSS/DPU/DSI KMS pipeline for the EA8074
-	 * panel (Hyprland). This tears down the simplefb splash console; access is
-	 * over USB ssh. Was off during bring-up to keep the text console. */
-	status = "okay";
+	status = "disabled";
 };
 
 &mss_pil {
-	status = "okay";
+	status = "disabled";
 	firmware-name = "qcom/sdm845/dipper/mba.mbn", "qcom/sdm845/dipper/modem.mbn";
 };
 
@@ -413,27 +381,17 @@
 	qcom,gsi-loader = "self";
 	memory-region = <&ipa_fw_mem>;
 	firmware-name = "qcom/sdm845/dipper/ipa_fws.mbn";
-	status = "okay";
+	status = "disabled";
 };
 
 &i2c5 {
-	#dma-cells = <3>;
-	status="okay";
+	status = "okay";
 
 	dmas = <&gpi_dma0 0 5 QCOM_GPI_I2C>,
 		   <&gpi_dma0 1 5 QCOM_GPI_I2C>;
 	dma-names = "tx", "rx";
 
-	/*smart PA*/
-	tas2559_codec: tas2559@4c{
-		#sound-dai-cells = <1>;
-		compatible = "ti,tas2559";
-		reg = <0x4c>;
-		ti,tas2559-reset-gpio = <&tlmm 12 0>;
-		ti,tas2560-reset-gpio = <&tlmm 76 0>;
-		ti,tas2559-addr = <0x4c>;
-		ti,tas2560-addr = <0x4d>;
-	};
+	/* TAS2559 @ 4c */
 };
 
 &pm8998_gpios {
@@ -444,17 +402,6 @@
 		bias-pull-up;
 		qcom,drive-strength = <PMIC_GPIO_STRENGTH_NO>;
 	};
-};
-
-&pmi8998_wled {
-	status = "okay";
-	qcom,current-boost-limit = <970>;
-	qcom,ovp-millivolt = <29600>;
-	qcom,current-limit-microamp = <20000>;
-	qcom,num-strings = <2>;
-	qcom,switching-freq = <600>;
-	qcom,external-pfet;
-	qcom,cabc;
 };
 
 &pmi8998_charger {
@@ -533,7 +480,7 @@
 	pinctrl-0 = <&quat_mi2s_active
 			&quat_mi2s_sd0_active>;
 	pinctrl-names = "default";
-	model = "Xiaomi Poco F1";
+	model = "Xiaomi Mi 8";
 	audio-routing =
 		"RX_BIAS", "MCLK",
 		"AMIC1", "MIC BIAS1",
@@ -654,20 +601,12 @@
 		bias-pull-up;
 	};
 
-	/*
-	 * Both pins pull UP, from this phone's own stock tree:
-	 *   ts_active { pins = "gpio31", "gpio32"; drive-strength = <16>;
-	 *               bias-pull-up; }
-	 * MR !71 carried bias-pull-down on the interrupt line, copied from
-	 * beryllium. Keep the stock bias; the controller now uses the FTS5
-	 * protocol in the mainline stmfts driver.
-	 */
+	/* Touch interrupt and reset pins. */
 	ts_int_default: ts-int-default-state {
 		pins = "gpio31";
 		function = "gpio";
 		drive-strength = <16>;
 		bias-pull-up;
-		input-enable;
 	};
 
 	ts_reset_default: ts-reset-default-state {
@@ -683,7 +622,6 @@
 		function = "gpio";
 		drive-strength = <2>;
 		bias-pull-down;
-		input-enable;
 	};
 
 	ts_reset_sleep: ts-reset-sleep-state {
@@ -703,13 +641,6 @@
 	bluetooth {
 		compatible = "qcom,wcn3990-bt";
 
-		/*
-		 * Placeholder. The real address is this phone's own identifier
-		 * and is never committed: tools/dipper/apply-identity writes it
-		 * into the built DTB from the owner's persist backup. Left at
-		 * zero, hci_qca falls back to the firmware default, which every
-		 * WCN3990 shares.
-		 */
 		local-bd-address = [ 00 00 00 00 00 00 ];
 
 		vddio-supply = <&vreg_s4a_1p8>;
@@ -784,6 +715,7 @@
 
 &wifi {
 	status = "okay";
+	qcom,calibration-variant = "Xiaomi_dipper";
 
 	vdd-0.8-cx-mx-supply = <&vreg_l5a_0p8>;
 	vdd-1.8-xo-supply = <&vreg_l7a_1p8>;
@@ -794,12 +726,8 @@
 	qcom,snoc-host-cap-skip-quirk;
 
 	/*
-	 * qcom,msa-fixed-perm was tried here on 2026-10-30 and is deliberately
-	 * NOT set. It does get the QMI handshake past the XPU violation, but the
-	 * modem then dies later, at the first use of the MSA region (the BDF is
-	 * written into it) -- skipping qcom_scm_assign_mem() leaves the modem
-	 * without the permissions it needs. The assignment is required; what
-	 * dipper needs instead is a longer settling delay before it, exposed as
-	 * ath10k_core's msa_perm_delay_ms. See WIFI-PLAN.md.
+	 * The MSA permission assignment is required before the modem accesses
+	 * this region. The optional settle-time parameter is
+	 * ath10k_snoc.msa_perm_delay_ms.
 	 */
 };
