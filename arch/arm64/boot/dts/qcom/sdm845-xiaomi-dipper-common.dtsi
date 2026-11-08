@@ -178,6 +178,16 @@
 		enable-active-high;
 	};
 
+	vreg_panel_vci: vreg-panel-vci {
+		compatible = "regulator-fixed";
+		regulator-name = "vreg_panel_vci";
+		regulator-min-microvolt = <3000000>;
+		regulator-max-microvolt = <3000000>;
+		gpio = <&tlmm 35 GPIO_ACTIVE_HIGH>;
+		startup-delay-us = <4000>;
+		enable-active-high;
+	};
+
 	vreg_s4a_1p8: vreg-s4a-1p8 {
 		compatible = "regulator-fixed";
 		regulator-name = "vreg_s4a_1p8";
@@ -299,6 +309,8 @@
 
 	display_panel: panel@0 {
 		reg = <0>;
+		vci-supply = <&vreg_panel_vci>;
+		vddio-supply = <&vreg_tp_vddio>;
 		reset-gpios = <&tlmm 6 GPIO_ACTIVE_LOW>;
 		te-gpios = <&tlmm 10 GPIO_ACTIVE_HIGH>;
 
