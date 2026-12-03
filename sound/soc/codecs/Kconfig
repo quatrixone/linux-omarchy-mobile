@@ -269,6 +269,7 @@ config SND_SOC_ALL_CODECS
 	imply SND_SOC_STI_SAS
 	imply SND_SOC_TAC5XX2_SDW
 	imply SND_SOC_TAS2552
+	imply SND_SOC_TAS2557
 	imply SND_SOC_TAS2562
 	imply SND_SOC_TAS2764
 	imply SND_SOC_TAS2770
@@ -2182,6 +2183,15 @@ config SND_SOC_TAC5XX2_SDW
 config SND_SOC_TAS2552
 	tristate "Texas Instruments TAS2552 Mono Audio amplifier"
 	depends on I2C
+
+config SND_SOC_TAS2557
+	tristate "Texas Instruments TAS2557 smart amplifier"
+	depends on I2C
+	help
+	  Enable support for the TAS2557 smart amplifier used by the Xiaomi Mi 8.
+	  The driver loads the legacy TAS2557 firmware and calibration files.
+	  The amplifier supports playback over the ASI1 digital audio link.
+	  Say M to build the snd-soc-tas2557 module.
 
 config SND_SOC_TAS2562
 	tristate "Texas Instruments TAS2562 Mono Audio amplifier"
