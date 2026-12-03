@@ -644,3 +644,24 @@
 
 	status = "okay";
 };
+
+/ {
+	speaker_i2c: i2c {
+		compatible = "i2c-gpio";
+		sda-gpios = <&tlmm 85 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&tlmm 86 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		i2c-gpio,delay-us = <5>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		status = "disabled";
+
+		tas2557: speaker-amp@4c {
+			compatible = "ti,tas2557";
+			reg = <0x4c>;
+			#sound-dai-cells = <0>;
+			sound-name-prefix = "Speaker Amp";
+			reset-gpios = <&tlmm 76 GPIO_ACTIVE_HIGH>;
+			status = "disabled";
+		};
+	};
+};
